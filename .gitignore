@@ -1,0 +1,5 @@
+# Streamlit demo
+booth_rental.db
+.streamlit/secrets.toml
+__pycache__/
+*.py[cod]
