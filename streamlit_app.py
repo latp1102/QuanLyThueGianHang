@@ -16,11 +16,23 @@ import hashlib
 import random
 import sqlite3
 import tempfile
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+
+FACE_MODEL_PATH = Path(__file__).resolve().parent / "assets" / "face_detection_yunet_2023mar.onnx"
+try:
+    import cv2
+    import numpy as np
+
+    FACE_DETECTION_READY = FACE_MODEL_PATH.exists()
+except Exception:
+    cv2 = None
+    np = None
+    FACE_DETECTION_READY = False
 
 st.set_page_config(
     page_title="Quản lý thuê gian hàng",
@@ -563,11 +575,79 @@ def booth_name_map() -> dict:
 
 
 # --------------------------------------------------------------------------- #
+# Quét khuôn mặt (demo)
+# --------------------------------------------------------------------------- #
+@st.cache_resource(show_spinner=False)
+def _face_detector():
+    return cv2.FaceDetectorYN.create(
+        str(FACE_MODEL_PATH), "", (320, 320), 0.9, 0.3, 5000
+    )
+
+
+def count_faces(image_bytes: bytes) -> int:
+    if not FACE_DETECTION_READY:
+        return 1
+    arr = np.frombuffer(image_bytes, np.uint8)
+    image = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if image is None:
+        return 0
+    height, width = image.shape[:2]
+    detector = _face_detector()
+    detector.setInputSize((width, height))
+    _, faces = detector.detect(image)
+    return 0 if faces is None else int(len(faces))
+
+
+def render_face_scan() -> None:
+    st.subheader("Quét khuôn mặt")
+    st.caption(
+        "Đưa khuôn mặt vào giữa khung hình, đủ ánh sáng rồi bấm nút chụp của camera. "
+        "Ảnh chỉ dùng để nhận diện trong phiên demo."
+    )
+    if not FACE_DETECTION_READY:
+        st.caption(
+            "Thiếu model/thư viện nhận diện trên máy chủ, hệ thống đang mô phỏng "
+            "xác thực thành công."
+        )
+    with st.container(border=True):
+        photo = st.camera_input("Camera quét khuôn mặt", key="face_camera")
+        if photo is None:
+            st.info("Chưa có ảnh. Hãy bật camera và chụp khuôn mặt để bắt đầu quét.")
+        else:
+            progress = st.progress(10, text="Đang tải khung hình...")
+            time.sleep(0.2)
+            progress.progress(45, text="Đang phát hiện khuôn mặt...")
+            time.sleep(0.3)
+            try:
+                faces = count_faces(photo.getvalue())
+            except Exception:
+                faces = 0
+            progress.progress(100, text="Đã quét xong")
+            if faces > 0:
+                st.success(f"Phát hiện {faces} khuôn mặt. Xác thực thành công!")
+                time.sleep(0.5)
+                quick_login("customer")
+                st.session_state.pop("face_scan", None)
+                st.rerun()
+            else:
+                st.error(
+                    "Không phát hiện khuôn mặt rõ ràng. Vui lòng chụp lại, "
+                    "giữ khuôn mặt chính giữa và đủ ánh sáng."
+                )
+        if st.button("Hủy quét", key="face_cancel", width="stretch"):
+            st.session_state.pop("face_scan", None)
+            st.rerun()
+
+
+# --------------------------------------------------------------------------- #
 # Trang: Đăng nhập
 # --------------------------------------------------------------------------- #
 def render_login() -> None:
     st.title("🏬 Hệ thống quản lý thuê gian hàng")
     st.caption("Bản demo Streamlit mô phỏng đầy đủ nghiệp vụ của đồ án tốt nghiệp")
+    if st.session_state.get("face_scan"):
+        render_face_scan()
+        return
 
     left, right = st.columns([1.1, 1], gap="large")
     with left:
@@ -626,7 +706,7 @@ def render_login() -> None:
         "Khuôn mặt (AI)", key="oauth_face", width="stretch",
         icon=":material/face:",
     ):
-        quick_login("customer")
+        st.session_state.face_scan = True
         st.rerun()
     if google_oauth_ready():
         st.caption("Google OAuth thật đã cấu hình qua `[auth]` trong `.streamlit/secrets.toml`.")
