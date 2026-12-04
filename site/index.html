@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý Thuê Gian hàng — Giới thiệu dự án</title>
+  <meta name="description" content="Hệ thống quản lý thuê gian hàng thương mại: gian hàng, khách thuê, hợp đồng, hóa đơn, thanh toán và báo cáo doanh thu." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <span class="badge">Đồ án CNTT1 — IT214</span>
+      <h1>Hệ thống Quản lý<br /><span class="accent">Thuê Gian hàng</span></h1>
+      <p class="lead">
+        Nền tảng quản lý gian hàng thương mại trọn quy trình: từ hợp đồng thuê,
+        hóa đơn, thanh toán trực tuyến đến báo cáo doanh thu.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" id="app-link" href="https://share.streamlit.io/" target="_blank" rel="noopener">
+          Mở ứng dụng demo
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/latp1102/CNTT1_IT214_QuanLyThueGianHang" target="_blank" rel="noopener">
+          Mã nguồn GitHub
+        </a>
+      </div>
+      <p class="hint">Ứng dụng demo chạy trên Streamlit Community Cloud · Giao diện quản trị React + Express + MySQL.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section aria-labelledby="features-title">
+      <h2 id="features-title">Chức năng chính</h2>
+      <div class="grid">
+        <article class="card">
+          <div class="icon">🏬</div>
+          <h3>Quản lý gian hàng</h3>
+          <p>Theo dõi tầng, khu vực, diện tích, giá thuê và trạng thái từng gian hàng.</p>
+        </article>
+        <article class="card">
+          <div class="icon">👥</div>
+          <h3>Khách thuê</h3>
+          <p>Hồ sơ khách hàng, thông tin doanh nghiệp, CCCD và trạng thái hoạt động.</p>
+        </article>
+        <article class="card">
+          <div class="icon">📄</div>
+          <h3>Hợp đồng</h3>
+          <p>Ký mới, gia hạn, thanh lý hợp đồng và tự động giải phóng gian hàng.</p>
+        </article>
+        <article class="card">
+          <div class="icon">🧾</div>
+          <h3>Hóa đơn</h3>
+          <p>Phát hành hóa đơn phí thuê, đặt cọc và theo dõi trạng thái thanh toán.</p>
+        </article>
+        <article class="card">
+          <div class="icon">💳</div>
+          <h3>Thanh toán</h3>
+          <p>Ghi nhận tiền mặt, chuyển khoản và mô phỏng cổng VNPay / MoMo.</p>
+        </article>
+        <article class="card">
+          <div class="icon">📊</div>
+          <h3>Báo cáo</h3>
+          <p>Doanh thu theo tháng, tỷ lệ lấp đầy và hiệu suất kinh doanh gian hàng.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="split" aria-labelledby="stack-title">
+      <div>
+        <h2 id="stack-title">Công nghệ sử dụng</h2>
+        <p class="muted">
+          Bản demo Streamlit dùng SQLite và dữ liệu mẫu để chạy độc lập, mô phỏng
+          đầy đủ nghiệp vụ của hệ thống chính.
+        </p>
+        <ul class="chips">
+          <li>React 19</li>
+          <li>TypeScript</li>
+          <li>Vite</li>
+          <li>Ant Design</li>
+          <li>Express</li>
+          <li>Prisma</li>
+          <li>MySQL</li>
+          <li>Socket.IO</li>
+          <li>Streamlit</li>
+          <li>SQLite</li>
+        </ul>
+      </div>
+      <div class="card account">
+        <h3>Tài khoản demo</h3>
+        <p class="muted">Đăng nhập nhanh trên bản Streamlit:</p>
+        <ul class="accounts">
+          <li><span>Quản trị viên</span><code>admin / admin123</code></li>
+          <li><span>Quản lý</span><code>manager / manager123</code></li>
+          <li><span>Nhân viên</span><code>staff / staff123</code></li>
+          <li><span>Khách thuê</span><code>customer / customer123</code></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>© <span id="year"></span> CNTT1 — IT214 · Quản lý Thuê Gian hàng</p>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+    // TODO: thay URL Streamlit bên dưới sau khi deploy xong.
+    // document.getElementById("app-link").href = "https://<ten-app>.streamlit.app";
+  </script>
+</body>
+</html>
