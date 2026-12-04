@@ -3,3 +3,4 @@ booth_rental.db
 .streamlit/secrets.toml
 __pycache__/
 *.py[cod]
+docs/_site/
