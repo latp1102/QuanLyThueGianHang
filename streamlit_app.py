@@ -453,6 +453,104 @@ def quick_login(username: str) -> None:
 
 def logout() -> None:
     st.session_state.pop("user", None)
+    try:
+        if st.user.is_logged_in:
+            st.logout()
+    except Exception:
+        pass
+
+
+def get_user_by_email(email: str):
+    row = query_df(
+        "SELECT id, username, email, full_name, role, status FROM users "
+        "WHERE lower(email) = lower(?)",
+        (email,),
+    )
+    return None if row.empty else row.iloc[0].to_dict()
+
+
+def ensure_oauth_user(email: str, full_name: str, base_username: str):
+    if not email:
+        return None
+    existing = get_user_by_email(email)
+    if existing:
+        return existing
+
+    base = "".join(ch for ch in (base_username or "oauth").lower() if ch.isalnum()) or "oauth"
+    username = base
+    suffix = 0
+    while get_user(username):
+        suffix += 1
+        username = f"{base}{suffix}"
+
+    random_password = hashlib.sha256(
+        f"{email}{datetime.now().isoformat()}".encode("utf-8")
+    ).hexdigest()[:16]
+    execute(
+        "INSERT INTO users (username, email, password_hash, full_name, role, status, created_at) "
+        "VALUES (?, ?, ?, ?, 'Manager', 'active', ?)",
+        (username, email.lower(), hash_password(random_password), full_name,
+         datetime.now().isoformat(timespec="seconds")),
+    )
+    return get_user_by_email(email)
+
+
+def demo_oauth_login(provider: str) -> None:
+    profiles = {
+        "google": ("google.demo@booth.vn", "Google Demo", "google_demo"),
+        "facebook": ("facebook.demo@booth.vn", "Facebook Demo", "facebook_demo"),
+    }
+    email, full_name, base = profiles[provider]
+    user = ensure_oauth_user(email, full_name, base)
+    if user and user.get("status") == "active":
+        st.session_state.user = user
+
+
+def auth_section():
+    try:
+        return st.secrets.get("auth", {})
+    except Exception:
+        return {}
+
+
+def google_oauth_ready() -> bool:
+    auth = auth_section()
+    return "google" in auth or (
+        "client_id" in auth and "client_secret" in auth
+    )
+
+
+def start_google_login() -> None:
+    auth = auth_section()
+    if "google" in auth:
+        st.login("google")
+    elif "client_id" in auth and "client_secret" in auth:
+        st.login()
+    else:
+        demo_oauth_login("google")
+        st.rerun()
+
+
+def oidc_logged_in() -> bool:
+    try:
+        return bool(st.user.is_logged_in)
+    except Exception:
+        return False
+
+
+def login_from_oidc():
+    try:
+        email = st.user.email
+        name = st.user.name or (email.split("@")[0] if email else "OAuth User")
+    except Exception:
+        return None
+    if not email:
+        return None
+    user = ensure_oauth_user(email, name, email.split("@")[0])
+    if user and user.get("status") == "active":
+        st.session_state.user = user
+        return user
+    return None
 
 
 def available_customers():
@@ -509,6 +607,34 @@ def render_login() -> None:
                     help=desc,
                 )
             st.caption("Mật khẩu dạng `username + 123`.")
+
+    st.space("small")
+    st.caption("Hoặc tiếp tục với")
+    g1, g2, g3 = st.columns(3)
+    if g1.button(
+        "Đăng nhập với Google", key="oauth_google", width="stretch",
+        icon=":material/mail:",
+    ):
+        start_google_login()
+    if g2.button(
+        "Đăng nhập với Facebook", key="oauth_facebook", width="stretch",
+        icon=":material/thumb_up:",
+    ):
+        demo_oauth_login("facebook")
+        st.rerun()
+    if g3.button(
+        "Khuôn mặt (AI)", key="oauth_face", width="stretch",
+        icon=":material/face:",
+    ):
+        quick_login("customer")
+        st.rerun()
+    if google_oauth_ready():
+        st.caption("Google OAuth thật đã cấu hình qua `[auth]` trong `.streamlit/secrets.toml`.")
+    else:
+        st.caption(
+            "Google/Facebook đang ở chế độ demo. Cấu hình `[auth]` trong "
+            "`.streamlit/secrets.toml` để bật Google OAuth thật."
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -1832,6 +1958,8 @@ def render_sidebar(user):
 def main() -> None:
     init_db()
     user = st.session_state.get("user")
+    if not user and oidc_logged_in():
+        user = login_from_oidc()
     if not user:
         render_login()
         return
